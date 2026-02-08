@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ManagerOS - Property Management Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- SheetJS for Excel parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0A4D3C;
+            --primary-light: #0D6B4F;
+            --primary-dark: #073629;
+            --accent: #F59E0B;
+            --accent-light: #FCD34D;
+            --bg-dark: #0F1419;
+            --bg-mid: #1A1F26;
+            --bg-light: #242B33;
+            --text-primary: #E8EAED;
+            --text-secondary: #9AA0A6;
+            --text-tertiary: #5F6368;
+            --border: #2D3540;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --info: #3B82F6;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #0A0E14 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-mid);
+            border-right: 1px solid var(--border);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2.5rem;
+            animation: slideInLeft 0.6s ease-out;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: white;
+            box-shadow: 0 4px 12px rgba(10, 77, 60, 0.3);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-light), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-section {
+            margin-bottom: 2rem;
+            animation: slideInLeft 0.6s ease-out;
+            animation-delay: 0.1s;
+            opacity: 0;
+            animation-fill-mode: forwards;
+        }
+
+        .nav-section h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-tertiary);
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-light);
+            color: var(--text-primary);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            color: white;
+            font-weight: 600;
+        }
+
+        .nav-item-icon {
+            font-size: 1.25rem;
+        }
+
+        .data-reset {
+            margin-top: auto;
+            padding: 0.75rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-tertiary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .data-reset:hover {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 2rem 3rem;
+            overflow-y: auto;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .header {
+            margin-bottom: 2.5rem;
+            animation: slideInDown 0.6s ease-out;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .date-time {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .header-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-mid);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+            animation: scaleIn 0.5s ease-out;
+            animation-fill-mode: backwards;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border-color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-change {
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .stat-change.positive {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .stat-change.negative {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        /* Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-mid);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            animation: slideInUp 0.6s ease-out;
+            animation-fill-mode: backwards;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.2s; }
+        .card:nth-child(2) { animation-delay: 0.3s; }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(10, 77, 60, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-light);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-dark);
+            border-color: var(--primary);
+        }
+
+        .btn-small {
+            padding: 0.35rem 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        /* Tasks */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--bg-light);
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .task-item:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            margin-top: 0.15rem;
+            position: relative;
+        }
+
+        .task-checkbox:hover {
+            border-color: var(--primary);
+        }
+
+        .task-item.completed .task-checkbox {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .task-item.completed .task-checkbox::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-title {
+            color: var(--text-primary);
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+            color: var(--text-tertiary);
+        }
+
+        .task-time {
+            font-size: 0.85rem;
+            color: var(--text-tertiary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .task-delete {
+            opacity: 0;
+            transition: opacity 0.2s;
+            padding: 0.25rem 0.5rem;
+            background: var(--danger);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .task-item:hover .task-delete {
+            opacity: 1;
+        }
+
+        .add-task-form {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg-light);
+            border-radius: 8px;
+        }
+
+        .add-task-form input,
+        .add-task-form select {
+            width: 100%;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.625rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .add-task-form input:focus,
+        .add-task-form select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--bg-light);
+        }
+
+        .upload-zone:hover {
+            border-color: var(--primary);
+            background: var(--bg-dark);
+        }
+
+        .upload-zone.drag-over {
+            border-color: var(--accent);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .upload-zone.processing {
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--text-tertiary);
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-subtext {
+            font-size: 0.85rem;
+            color: var(--text-tertiary);
+        }
+
+        /* File List */
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            background: var(--bg-light);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+            animation: slideInUp 0.3s ease-out;
+        }
+
+        .file-item:hover {
+            border-color: var(--primary);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .file-details {
+            flex: 1;
+        }
+
+        .file-details h4 {
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .file-meta {
+            font-size: 0.85rem;
+            color: var(--text-tertiary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            border: none;
+            background: var(--bg-dark);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .icon-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .icon-btn.danger:hover {
+            background: var(--danger);
+        }
+
+        /* Insights Panel */
+        .insights-panel {
+            background: linear-gradient(135deg, rgba(10, 77, 60, 0.1), rgba(245, 158, 11, 0.05));
+            border: 1px solid var(--primary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            animation: slideInUp 0.6s ease-out 0.4s;
+            animation-fill-mode: backwards;
+        }
+
+        .insights-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .insights-title-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .insights-icon {
+            font-size: 1.5rem;
+        }
+
+        .insights-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .insight-item {
+            padding: 0.75rem;
+            background: rgba(10, 77, 60, 0.2);
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            border-left: 3px solid var(--accent);
+            animation: slideInLeft 0.3s ease-out;
+        }
+
+        .insight-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .insight-text {
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* Full Width Card */
+        .card-full {
+            grid-column: 1 / -1;
+        }
+
+        /* Chat Interface */
+        .chat-container {
+            background: var(--bg-light);
+            border-radius: 8px;
+            padding: 1rem;
+            max-height: 500px;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+
+        .chat-message {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            max-width: 85%;
+            animation: slideInUp 0.3s ease-out;
+        }
+
+        .chat-message.user {
+            background: var(--primary);
+            color: white;
+            margin-left: auto;
+        }
+
+        .chat-message.assistant {
+            background: var(--bg-mid);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .chat-message.system {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--text-secondary);
+            border: 1px solid var(--accent);
+            font-size: 0.9rem;
+            max-width: 100%;
+        }
+
+        .chat-message pre {
+            background: var(--bg-dark);
+            padding: 0.75rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .chat-input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* API Config Panel */
+        .config-panel {
+            background: var(--bg-mid);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .config-panel.warning {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .config-panel input {
+            width: 100%;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.625rem;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        .config-panel input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: relative;
+                height: auto;
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chat-message {
+                max-width: 95%;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+
+        /* Hidden Input */
+        #fileInput {
+            display: none;
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .badge.warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        .badge.info {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--info);
+        }
+
+        .badge.danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .loading-indicator {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">M</div>
+                <div class="logo-text">ManagerOS</div>
+            </div>
+
+            <div class="nav-section">
+                <h3>Main</h3>
+                <div class="nav-item active">
+                    <span class="nav-item-icon">📊</span>
+                    <span>Dashboard</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <h3>Data</h3>
+                <div class="nav-item">
+                    <span class="nav-item-icon">📈</span>
+                    <span>Reports (<span id="fileCount">0</span>)</span>
+                </div>
+                <div class="nav-item">
+                    <span class="nav-item-icon">✓</span>
+                    <span>Tasks (<span id="taskCount">0</span>)</span>
+                </div>
+            </div>
+
+            <button class="data-reset" onclick="resetAllData()">🗑️ Clear All Data</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <div class="header-top">
+                    <div>
+                        <h1>Property Intelligence</h1>
+                        <p class="header-subtitle">Zero config. Just upload and analyze.</p>
+                    </div>
+                    <div class="date-time" id="currentDateTime"></div>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Reports Uploaded</div>
+                    <div class="stat-value" id="reportsCount">0</div>
+                    <span class="badge info">All time</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Data Points</div>
+                    <div class="stat-value" id="dataPoints">0</div>
+                    <span class="badge success">Tracked</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Tasks</div>
+                    <div class="stat-value" id="tasksTotal">0</div>
+                    <span class="badge info" id="tasksCompleted">0 done</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Latest Occupancy</div>
+                    <div class="stat-value" id="latestOccupancy">—</div>
+                    <span class="badge success" id="occupancyBadge">No data</span>
+                </div>
+            </div>
+
+            <!-- Content Grid -->
+            <div class="content-grid">
+                <!-- Tasks -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Daily Tasks</h2>
+                        <button class="btn btn-secondary btn-small" onclick="toggleAddTask()">+ Add</button>
+                    </div>
+
+                    <div class="add-task-form" id="addTaskForm" style="display: none;">
+                        <input type="text" id="newTaskTitle" placeholder="Task description" />
+                        <input type="time" id="newTaskTime" value="09:00" />
+                        <select id="newTaskFrequency">
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="once">One-time</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+                    </div>
+
+                    <div class="task-list" id="taskList">
+                        <div style="text-align: center; padding: 2rem; color: var(--text-tertiary);">
+                            No tasks yet. Click "+ Add" to create one.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Upload Reports</h2>
+                        <span class="badge info" id="uploadStatus">Ready</span>
+                    </div>
+                    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                        <div class="upload-icon">📁</div>
+                        <div class="upload-text">Drag & drop here or click</div>
+                        <div class="upload-subtext">Excel, CSV • Auto-parse & analyze</div>
+                    </div>
+                    <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv">
+                    <div class="file-list" id="fileList"></div>
+                </div>
+            </div>
+
+            <!-- Insights Panel -->
+            <div class="insights-panel" id="insightsPanel" style="display: none;">
+                <div class="insights-header">
+                    <div class="insights-title-group">
+                        <span class="insights-icon">🤖</span>
+                        <h3 class="insights-title">Quick Insights</h3>
+                    </div>
+                    <button class="btn btn-secondary btn-small" onclick="analyzeWithClaude()">
+                        <span id="analyzeBtn">🔍 Deep Analysis</span>
+                    </button>
+                </div>
+                <div id="insightsContent"></div>
+            </div>
+
+            <!-- Chat -->
+            <div class="card card-full" style="margin-top: 2rem;">
+                <div class="card-header">
+                    <h2 class="card-title">Ask About Your Data</h2>
+                </div>
+
+                <div class="config-panel warning" id="apiConfigPanel">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                        <span style="font-size: 1.25rem;">🔑</span>
+                        <strong>Claude API Key</strong>
+                        <span style="color: var(--text-tertiary); font-size: 0.85rem;">(optional for AI analysis)</span>
+                    </div>
+                    <input 
+                        type="password" 
+                        id="claudeApiKey" 
+                        placeholder="sk-ant-api03-..." 
+                        onchange="saveApiKey()"
+                    />
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                        Get your key from <a href="https://console.anthropic.com/" target="_blank" style="color: var(--accent);">console.anthropic.com</a>
+                    </p>
+                </div>
+
+                <div class="chat-container" id="chatContainer">
+                    <div class="chat-message assistant">
+                        <p>👋 Hi! I'm your property management AI assistant.</p>
+                        <p style="margin-top: 0.5rem;">Upload your rent rolls, DQ reports, or P&Ls and I'll help you analyze trends, spot issues, and answer questions.</p>
+                        <p style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-tertiary);">
+                            <strong>Try:</strong> "What's my occupancy trend?" or "Show delinquency breakdown"
+                        </p>
+                    </div>
+                </div>
+
+                <div class="chat-input-container">
+                    <input 
+                        type="text" 
+                        class="chat-input" 
+                        id="chatInput" 
+                        placeholder="Ask about your data..."
+                        onkeypress="handleChatKeyPress(event)"
+                    />
+                    <button class="btn btn-primary" onclick="sendChatMessage()" id="sendChatBtn">Send</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ===== DATA STORAGE (localStorage) =====
+        const STORAGE_KEYS = {
+            FILES: 'manageros_files',
+            TASKS: 'manageros_tasks',
+            DATA: 'manageros_data',
+            API_KEY: 'manageros_api_key'
+        };
+
+        let files = [];
+        let tasks = [];
+        let historicalData = [];
+        let apiKey = '';
+
+        // ===== INITIALIZATION =====
+        function init() {
+            loadData();
+            renderAll();
+            updateDateTime();
+            setInterval(updateDateTime, 60000);
+            
+            // Check for API key
+            if (apiKey) {
+                document.getElementById('apiConfigPanel').style.display = 'none';
+            }
+        }
+
+        function loadData() {
+            files = JSON.parse(localStorage.getItem(STORAGE_KEYS.FILES) || '[]');
+            tasks = JSON.parse(localStorage.getItem(STORAGE_KEYS.TASKS) || '[]');
+            historicalData = JSON.parse(localStorage.getItem(STORAGE_KEYS.DATA) || '[]');
+            apiKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+            if (apiKey) document.getElementById('claudeApiKey').value = apiKey;
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEYS.FILES, JSON.stringify(files));
+            localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
+            localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(historicalData));
+        }
+
+        function saveApiKey() {
+            apiKey = document.getElementById('claudeApiKey').value.trim();
+            if (apiKey) {
+                localStorage.setItem(STORAGE_KEYS.API_KEY, apiKey);
+                document.getElementById('apiConfigPanel').style.display = 'none';
+                addChatMessage('system', '✓ API key saved! You can now use AI-powered analysis.');
+            }
+        }
+
+        function resetAllData() {
+            if (!confirm('This will delete all your data (files, tasks, historical data). Continue?')) return;
+            localStorage.clear();
+            location.reload();
+        }
+
+        // ===== RENDERING =====
+        function renderAll() {
+            renderTasks();
+            renderFiles();
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('fileCount').textContent = files.length;
+            document.getElementById('taskCount').textContent = tasks.length;
+            document.getElementById('reportsCount').textContent = files.length;
+            
+            let totalDataPoints = 0;
+            files.forEach(f => {
+                if (f.extractedData) totalDataPoints += f.extractedData.length;
+            });
+            document.getElementById('dataPoints').textContent = totalDataPoints;
+            
+            document.getElementById('tasksTotal').textContent = tasks.length;
+            const completedTasks = tasks.filter(t => t.completed).length;
+            document.getElementById('tasksCompleted').textContent = `${completedTasks} done`;
+            
+            // Latest occupancy
+            const latestFile = files.find(f => f.metrics && f.metrics.occupancy !== undefined);
+            if (latestFile) {
+                document.getElementById('latestOccupancy').textContent = latestFile.metrics.occupancy + '%';
+                document.getElementById('occupancyBadge').textContent = latestFile.name;
+                document.getElementById('occupancyBadge').className = 'badge success';
+            }
+        }
+
+        // ===== TASKS =====
+        function toggleAddTask() {
+            const form = document.getElementById('addTaskForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function addTask() {
+            const title = document.getElementById('newTaskTitle').value.trim();
+            const time = document.getElementById('newTaskTime').value;
+            const frequency = document.getElementById('newTaskFrequency').value;
+
+            if (!title) return alert('Enter task description');
+
+            const task = {
+                id: Date.now().toString(),
+                title,
+                time,
+                frequency,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+
+            tasks.unshift(task);
+            saveData();
+            renderTasks();
+            updateStats();
+
+            document.getElementById('newTaskTitle').value = '';
+            toggleAddTask();
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveData();
+                renderTasks();
+                updateStats();
+            }
+        }
+
+        function deleteTask(id) {
+            if (!confirm('Delete this task?')) return;
+            tasks = tasks.filter(t => t.id !== id);
+            saveData();
+            renderTasks();
+            updateStats();
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('taskList');
+            if (tasks.length === 0) {
+                list.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--text-tertiary);">No tasks yet. Click "+ Add" to create one.</div>';
+                return;
+            }
+
+            list.innerHTML = tasks.map(t => `
+                <div class="task-item ${t.completed ? 'completed' : ''}" onclick="toggleTask('${t.id}')">
+                    <div class="task-checkbox"></div>
+                    <div class="task-content">
+                        <div class="task-title">${escapeHtml(t.title)}</div>
+                        <div class="task-time">${t.time} • ${t.frequency}</div>
+                    </div>
+                    <div class="task-delete" onclick="event.stopPropagation(); deleteTask('${t.id}')">Delete</div>
+                </div>
+            `).join('');
+        }
+
+        // ===== FILE UPLOAD & PROCESSING =====
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('drag-over');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('drag-over');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('drag-over');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        async function handleFiles(fileList) {
+            uploadZone.classList.add('processing');
+            document.getElementById('uploadStatus').textContent = 'Processing...';
+            document.getElementById('uploadStatus').className = 'badge warning';
+
+            for (const file of fileList) {
+                try {
+                    await processFile(file);
+                } catch (error) {
+                    console.error('Error processing file:', error);
+                    addChatMessage('system', `❌ Error processing ${file.name}: ${error.message}`);
+                }
+            }
+
+            uploadZone.classList.remove('processing');
+            document.getElementById('uploadStatus').textContent = 'Ready';
+            document.getElementById('uploadStatus').className = 'badge success';
+            fileInput.value = '';
+        }
+
+        async function processFile(file) {
+            addChatMessage('system', `📄 Processing ${file.name}...`);
+
+            let extractedData = null;
+            if (file.name.match(/\.xlsx?$/i)) {
+                extractedData = await parseExcel(file);
+            } else if (file.name.match(/\.csv$/i)) {
+                extractedData = await parseCSV(file);
+            } else {
+                throw new Error('Unsupported file type');
+            }
+
+            const fileData = {
+                id: Date.now().toString(),
+                name: file.name,
+                size: file.size,
+                uploadedAt: new Date().toISOString(),
+                extractedData,
+                metrics: analyzeData(extractedData)
+            };
+
+            files.unshift(fileData);
+            historicalData.push({
+                id: fileData.id,
+                fileName: file.name,
+                date: new Date().toISOString(),
+                metrics: fileData.metrics
+            });
+
+            saveData();
+            renderFiles();
+            updateStats();
+
+            if (fileData.metrics.insights.length > 0) {
+                displayInsights(fileData.metrics.insights, file.name);
+            }
+
+            addChatMessage('system', `✅ ${file.name} analyzed successfully!`);
+        }
+
+        async function parseExcel(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                        resolve(jsonData);
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function parseCSV(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const text = e.target.result;
+                        const lines = text.split('\n').filter(l => l.trim());
+                        const headers = lines[0].split(',').map(h => h.trim());
+                        const data = lines.slice(1).map(line => {
+                            const values = line.split(',');
+                            const obj = {};
+                            headers.forEach((h, i) => {
+                                obj[h] = values[i]?.trim() || '';
+                            });
+                            return obj;
+                        });
+                        resolve(data);
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        // ===== DATA ANALYSIS =====
+        function analyzeData(data) {
+            if (!data || data.length === 0) return { type: 'unknown', insights: [] };
+
+            const headers = Object.keys(data[0]).map(h => h.toLowerCase());
+            const insights = [];
+            let metrics = {};
+
+            // Detect file type and analyze
+            if (headers.some(h => h.includes('unit') || h.includes('tenant'))) {
+                // Rent Roll
+                const totalUnits = data.length;
+                const occupiedUnits = data.filter(row => {
+                    const status = String(Object.values(row).find((v, i) => 
+                        Object.keys(row)[i].toLowerCase().includes('status')
+                    ) || '').toLowerCase();
+                    return status.includes('occupied') || status.includes('leased');
+                }).length;
+
+                const occupancy = ((occupiedUnits / totalUnits) * 100).toFixed(1);
+                metrics.occupancy = parseFloat(occupancy);
+                metrics.totalUnits = totalUnits;
+                metrics.occupiedUnits = occupiedUnits;
+
+                insights.push(`<strong>Occupancy:</strong> ${occupancy}% (${occupiedUnits}/${totalUnits} units)`);
+
+                // Check for expiring leases
+                const currentYear = new Date().getFullYear();
+                const expiringLeases = data.filter(row => {
+                    const leaseEnd = Object.values(row).find((v, i) => 
+                        Object.keys(row)[i].toLowerCase().includes('lease')
+                    ) || '';
+                    return String(leaseEnd).includes(currentYear) || String(leaseEnd).includes(currentYear + 1);
+                });
+
+                if (expiringLeases.length > 0) {
+                    insights.push(`<strong>Renewals:</strong> ${expiringLeases.length} leases expiring soon`);
+                }
+
+                metrics.type = 'rent_roll';
+            } 
+            else if (headers.some(h => h.includes('delinq') || h.includes('balance'))) {
+                // Delinquency Report
+                let totalDelinquent = 0;
+                let over60Days = 0;
+
+                data.forEach(row => {
+                    const balance = parseFloat(Object.values(row).find((v, i) => 
+                        Object.keys(row)[i].toLowerCase().includes('balance')
+                    ) || 0);
+                    
+                    const days = parseInt(Object.values(row).find((v, i) => 
+                        Object.keys(row)[i].toLowerCase().includes('day')
+                    ) || 0);
+
+                    if (balance > 0) {
+                        totalDelinquent += balance;
+                        if (days > 60) over60Days++;
+                    }
+                });
+
+                metrics.totalDelinquent = totalDelinquent;
+                metrics.over60Days = over60Days;
+
+                if (totalDelinquent > 0) {
+                    insights.push(`<strong>Delinquency:</strong> $${formatCurrency(totalDelinquent)} total owed`);
+                }
+                if (over60Days > 0) {
+                    insights.push(`<strong>⚠️ Alert:</strong> ${over60Days} accounts over 60 days need action`);
+                }
+
+                metrics.type = 'delinquency';
+            }
+            else if (headers.some(h => h.includes('expense') || h.includes('revenue'))) {
+                // P&L
+                insights.push(`<strong>P&L Report:</strong> ${data.length} line items loaded`);
+                metrics.type = 'pl';
+            }
+            else {
+                metrics.type = 'unknown';
+                insights.push(`<strong>Generic Data:</strong> ${data.length} rows imported`);
+            }
+
+            metrics.insights = insights;
+            metrics.rowCount = data.length;
+            return metrics;
+        }
+
+        function displayInsights(insights, fileName) {
+            const panel = document.getElementById('insightsPanel');
+            const content = document.getElementById('insightsContent');
+
+            content.innerHTML = insights.map(i => `
+                <div class="insight-item">
+                    <p class="insight-text">${i}</p>
+                </div>
+            `).join('');
+
+            panel.style.display = 'block';
+        }
+
+        // ===== CLAUDE API INTEGRATION =====
+        async function analyzeWithClaude() {
+            if (!apiKey) {
+                alert('Please add your Claude API key first (in the panel above the chat)');
+                document.getElementById('claudeApiKey').focus();
+                return;
+            }
+
+            if (files.length === 0) {
+                addChatMessage('assistant', 'Please upload some reports first, then I can provide deep analysis.');
+                return;
+            }
+
+            const btn = document.getElementById('analyzeBtn');
+            btn.innerHTML = '<span class="loading-indicator"></span> Analyzing...';
+            document.querySelector('#analyzeBtn').parentElement.disabled = true;
+
+            try {
+                // Get latest file with most data
+                const latestFile = files[0];
+                const dataSnapshot = latestFile.extractedData.slice(0, 20); // Send sample
+
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 2000,
+                        messages: [{
+                            role: 'user',
+                            content: `You are a property management expert. Analyze this data from ${latestFile.name} (type: ${latestFile.metrics.type}).
+
+Data sample (first 20 rows):
+${JSON.stringify(dataSnapshot, null, 2)}
+
+Quick metrics:
+${JSON.stringify(latestFile.metrics, null, 2)}
+
+Provide:
+1. Key findings (3-5 bullet points)
+2. Red flags or concerns
+3. Actionable recommendations
+
+Be specific, reference actual numbers, and prioritize by importance.`
+                        }]
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.content && result.content[0]) {
+                    addChatMessage('assistant', result.content[0].text);
+                } else {
+                    throw new Error('Unexpected API response');
+                }
+            } catch (error) {
+                console.error('Claude API error:', error);
+                addChatMessage('system', `❌ Analysis failed: ${error.message}`);
+            } finally {
+                btn.innerHTML = '🔍 Deep Analysis';
+                document.querySelector('#analyzeBtn').parentElement.disabled = false;
+            }
+        }
+
+        // ===== CHAT =====
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendChatMessage();
+            }
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            addChatMessage('user', message);
+            input.value = '';
+            input.disabled = true;
+            document.getElementById('sendChatBtn').disabled = true;
+
+            if (!apiKey) {
+                // Fallback without API
+                setTimeout(() => {
+                    let response = '';
+                    const lower = message.toLowerCase();
+
+                    if (lower.includes('occupancy')) {
+                        const rentRolls = files.filter(f => f.metrics.type === 'rent_roll');
+                        if (rentRolls.length > 0) {
+                            response = `Based on your uploaded rent rolls:\n\n`;
+                            rentRolls.forEach(f => {
+                                response += `• ${f.name}: ${f.metrics.occupancy}% (${f.metrics.occupiedUnits}/${f.metrics.totalUnits} units)\n`;
+                            });
+                        } else {
+                            response = 'Upload a rent roll to see occupancy analysis.';
+                        }
+                    } else if (lower.includes('delinq')) {
+                        const dqReports = files.filter(f => f.metrics.type === 'delinquency');
+                        if (dqReports.length > 0) {
+                            response = `Delinquency summary:\n\n`;
+                            dqReports.forEach(f => {
+                                response += `• ${f.name}: $${formatCurrency(f.metrics.totalDelinquent)} total, ${f.metrics.over60Days} accounts over 60 days\n`;
+                            });
+                        } else {
+                            response = 'Upload a delinquency report to see analysis.';
+                        }
+                    } else {
+                        response = `I can answer questions about your uploaded data. Add your Claude API key for smarter AI analysis!\n\nTry: "What's my occupancy?" or "Show delinquency breakdown"`;
+                    }
+
+                    addChatMessage('assistant', response);
+                    input.disabled = false;
+                    document.getElementById('sendChatBtn').disabled = false;
+                    input.focus();
+                }, 800);
+                return;
+            }
+
+            // With API key - full AI power
+            try {
+                const contextData = files.slice(0, 5).map(f => ({
+                    name: f.name,
+                    type: f.metrics.type,
+                    metrics: f.metrics,
+                    sample: f.extractedData?.slice(0, 10)
+                }));
+
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 1500,
+                        messages: [{
+                            role: 'user',
+                            content: `You are a property management AI assistant helping Josh analyze his property data.
+
+Context - Recently uploaded files:
+${JSON.stringify(contextData, null, 2)}
+
+User question: "${message}"
+
+Provide a helpful, specific answer using the actual data. Reference file names and metrics. If the data doesn't fully answer the question, explain what additional reports would help.`
+                        }]
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.content && result.content[0]) {
+                    addChatMessage('assistant', result.content[0].text);
+                } else {
+                    throw new Error('Unexpected API response');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                addChatMessage('system', `❌ Error: ${error.message}. Check your API key.`);
+            } finally {
+                input.disabled = false;
+                document.getElementById('sendChatBtn').disabled = false;
+                input.focus();
+            }
+        }
+
+        function addChatMessage(role, text) {
+            const container = document.getElementById('chatContainer');
+            const message = document.createElement('div');
+            message.className = `chat-message ${role}`;
+            
+            // Preserve formatting for code and line breaks
+            const formatted = text.replace(/\n/g, '<br>');
+            message.innerHTML = `<p>${formatted}</p>`;
+            
+            container.appendChild(message);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // ===== FILE LIST =====
+        function renderFiles() {
+            const list = document.getElementById('fileList');
+            if (files.length === 0) {
+                list.innerHTML = '';
+                return;
+            }
+
+            list.innerHTML = files.slice(0, 10).map(f => `
+                <div class="file-item">
+                    <div class="file-info">
+                        <div class="file-icon">📊</div>
+                        <div class="file-details">
+                            <h4>${escapeHtml(f.name)}</h4>
+                            <div class="file-meta">${formatFileSize(f.size)} • ${formatDate(f.uploadedAt)} • ${f.metrics.type}</div>
+                        </div>
+                    </div>
+                    <div class="file-actions">
+                        <button class="icon-btn" onclick="viewFileData('${f.id}')" title="View Data">👁️</button>
+                        <button class="icon-btn danger" onclick="deleteFile('${f.id}')" title="Delete">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function viewFileData(id) {
+            const file = files.find(f => f.id === id);
+            if (!file) return;
+
+            const summary = `
+<strong>${file.name}</strong>
+
+Type: ${file.metrics.type}
+Rows: ${file.metrics.rowCount}
+Uploaded: ${formatDate(file.uploadedAt)}
+
+${file.metrics.insights.join('\n')}
+
+First 5 rows:
+${JSON.stringify(file.extractedData.slice(0, 5), null, 2)}
+            `.trim();
+
+            addChatMessage('system', summary);
+        }
+
+        function deleteFile(id) {
+            if (!confirm('Delete this file?')) return;
+            files = files.filter(f => f.id !== id);
+            historicalData = historicalData.filter(d => d.id !== id);
+            saveData();
+            renderFiles();
+            updateStats();
+        }
+
+        // ===== UTILITIES =====
+        function updateDateTime() {
+            const now = new Date();
+            const options = {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            document.getElementById('currentDateTime').textContent = now.toLocaleDateString('en-US', options);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            const now = new Date();
+            const diff = now - date;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+
+            if (minutes < 1) return 'Just now';
+            if (minutes < 60) return `${minutes}m ago`;
+            if (hours < 24) return `${hours}h ago`;
+            if (days < 7) return `${days}d ago`;
+            return date.toLocaleDateString();
+        }
+
+        function formatCurrency(num) {
+            return num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ===== START =====
+        init();
+        console.log('ManagerOS ready - zero config, instant use!');
+    </script>
+</body>
+</html>
